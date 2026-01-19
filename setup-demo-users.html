@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Setup Demo Users - Proctor System</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        button {
+            background: #000;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover { background: #333; }
+        .log {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 13px;
+        }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Setup Demo Users for Proctor System</h1>
+        <p>This page will create the demo users needed for the login system.</p>
+        
+        <button onclick="setupDemoUsers()">Create Demo Users</button>
+        <button onclick="clearLog()">Clear Log</button>
+        
+        <div class="log" id="log"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAg-Qc46CzCYdN_JGayHuR7xYxlsryUpZc",
+            authDomain: "proctored-system.firebaseapp.com",
+            projectId: "proctored-system",
+            storageBucket: "proctored-system.firebasestorage.app",
+            messagingSenderId: "512898908874",
+            appId: "1:512898908874:web:23584b6cad04eb9e0c2a33",
+            measurementId: "G-3SL8C6C8RD"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            logDiv.innerHTML += `<div class="${type}">[${timestamp}] ${message}</div>`;
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        window.clearLog = function() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        const demoUsers = [
+            {
+                email: 'studentid@gmail.com',
+                password: 'student@123',
+                username: 'Demo Student',
+                role: 'student',
+                approved: true
+            },
+            {
+                email: 'professorid@gmail.com',
+                password: 'professor@123',
+                username: 'Demo Professor',
+                role: 'teacher',
+                approved: true
+            }
+        ];
+
+        window.setupDemoUsers = async function() {
+            log('🚀 Starting demo user creation...', 'info');
+            
+            for (const user of demoUsers) {
+                try {
+                    log(`\n📝 Creating user: ${user.email} (${user.role})`, 'info');
+                    
+                    // Create auth user
+                    const userCredential = await createUserWithEmailAndPassword(auth, user.email, user.password);
+                    log(`✅ Auth user created: ${user.email}`, 'success');
+                    
+                    // Create Firestore profile
+                    await setDoc(doc(db, 'users', userCredential.user.uid), {
+                        username: user.username,
+                        email: user.email,
+                        role: user.role,
+                        approved: user.approved,
+                        createdAt: new Date(),
+                        emailVerified: true
+                    });
+                    log(`✅ Firestore profile created for ${user.email}`, 'success');
+                    
+                    // Sign out to prepare for next user
+                    await signOut(auth);
+                    
+                } catch (error) {
+                    if (error.code === 'auth/email-already-in-use') {
+                        log(`ℹ️ User ${user.email} already exists - skipping`, 'info');
+                    } else {
+                        log(`❌ Error creating ${user.email}: ${error.message}`, 'error');
+                    }
+                }
+            }
+            
+            log('\n✨ Demo user setup complete!', 'success');
+            log('\n📋 You can now login with:', 'info');
+            log('Student: studentid@gmail.com / student@123', 'info');
+            log('Professor: professorid@gmail.com / professor@123', 'info');
+        }
+    </script>
+</body>
+</html>

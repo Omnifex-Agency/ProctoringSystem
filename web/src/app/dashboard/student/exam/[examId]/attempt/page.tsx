@@ -13,6 +13,7 @@ declare global {
     interface Window {
         faceapi: any;
         vad: any;
+        ort: any;
     }
 }
 
